@@ -66,6 +66,11 @@ public:
     static TechDraw::ArrowType getPrefArrowStyle();
     static double getPrefArrowSize();
     static double getOverlapAdjust(TechDraw::ArrowType style, double size);
+    static void splitCompositeStyle(TechDraw::ArrowType inStart,
+                                TechDraw::ArrowType inEnd,
+                                TechDraw::ArrowType& outStart,
+                                TechDraw::ArrowType& outEnd);
+
 
 protected:
     QPainterPath makeFilledTriangle(double length, double width, bool flipped);

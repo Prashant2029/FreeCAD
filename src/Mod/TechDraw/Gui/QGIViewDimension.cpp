@@ -933,12 +933,34 @@ void QGIViewDimension::drawArrows(int count, const Base::Vector2d positions[], d
             return;
         }
 
-        arrow->setStyle(forcePoint ? ArrowType::DOT : static_cast<ArrowType>(vp->ArrowStyle.getValue()));
         auto arrowSize = vp->Arrowsize.getValue();
+
+        ArrowType thisRaw;      // raw property value for this end (used for NONE check)
+        ArrowType thisStyle;    // resolved primitive style to actually draw
+
+        if (vp->DynamicArrows.getValue()) {
+            // New path: two independent arrow-style properties, one per end.
+            ArrowType s = static_cast<ArrowType>(vp->ArrowStyleStart.getValue());
+            ArrowType e = static_cast<ArrowType>(vp->ArrowStyleEnd.getValue());
+            ArrowType sResolved, eResolved;
+            QGIArrow::splitCompositeStyle(s, e, sResolved, eResolved);
+            thisRaw   = (i == 0) ? s : e;
+            thisStyle = (i == 0) ? sResolved : eResolved;
+        }
+        else {
+            // Legacy path: one ArrowStyle applies to both ends.
+            ArrowType single = static_cast<ArrowType>(vp->ArrowStyle.getValue());
+            ArrowType sResolved, eResolved;
+            QGIArrow::splitCompositeStyle(single, single, sResolved, eResolved);
+            thisRaw   = single;
+            thisStyle = (i == 0) ? sResolved : eResolved;
+        }
+
+        arrow->setStyle(forcePoint ? ArrowType::DOT : thisStyle);
         arrow->setSize(arrowSize);
         arrow->setFlipped(flipped);
 
-        if (vp->ArrowStyle.getValue() != static_cast<int>(ArrowType::NONE)) {
+        if (thisRaw != ArrowType::NONE) {
             arrow->draw();
             arrow->show();
         }

@@ -55,6 +55,23 @@ using DU = DrawUtil;
 using DGU = DrawGuiUtil;
 
 
+namespace {
+void splitCompositeArrow(ArrowType inStart, ArrowType inEnd,
+                         ArrowType& outStart, ArrowType& outEnd)
+{
+    outStart = inStart;
+    outEnd   = inEnd;
+    if (outStart == ArrowType::FILLED_ARROW_CIRCLE) {
+        outStart = ArrowType::OPEN_CIRCLE;
+        outEnd   = ArrowType::FILLED_ARROW;
+    }
+    else if (outEnd == ArrowType::FILLED_ARROW_CIRCLE) {
+        outEnd   = ArrowType::OPEN_CIRCLE;
+        outStart = ArrowType::FILLED_ARROW;
+    }
+}
+}
+
 //**************************************************************
 QGILeaderLine::QGILeaderLine()
     : m_lineColor(Qt::black),
@@ -449,14 +466,18 @@ QPainterPath QGILeaderLine::makeLeaderPath(std::vector<QPointF> qPoints)
     double endAdjLength(0.0);
     if (qPoints.size() > 1) {
         //make path adjustment to hide leaderline ends behind arrowheads
-        ArrowType choice = static_cast<ArrowType>(featLeader->StartSymbol.getValue());
-        if (choice != ArrowType::NONE) {
-            startAdjLength = QGIArrow::getOverlapAdjust(choice,
+        //make path adjustment to hide leaderline ends behind arrowheads
+        ArrowType startChoice = static_cast<ArrowType>(featLeader->StartSymbol.getValue());
+        ArrowType endChoice   = static_cast<ArrowType>(featLeader->EndSymbol.getValue());
+        ArrowType startResolved, endResolved;
+        splitCompositeArrow(startChoice, endChoice, startResolved, endResolved);
+
+        if (startResolved != ArrowType::NONE) {
+            startAdjLength = QGIArrow::getOverlapAdjust(startResolved,
                                                         QGIArrow::getPrefArrowSize());
         }
-        choice = static_cast<ArrowType>(featLeader->EndSymbol.getValue());
-        if (choice != ArrowType::NONE) {
-            endAdjLength = QGIArrow::getOverlapAdjust(choice,
+        if (endResolved != ArrowType::NONE) {
+            endAdjLength = QGIArrow::getOverlapAdjust(endResolved,
                                                       QGIArrow::getPrefArrowSize());
         }
 
@@ -540,9 +561,14 @@ void QGILeaderLine::setArrows(std::vector<QPointF> pathPoints)
 
     QPointF lastOffset = (pathPoints.back() - pathPoints.front());
 
-    ArrowType choice = static_cast<ArrowType>(featLeader->StartSymbol.getValue());
-    if (choice != ArrowType::NONE) {
-        m_arrow1->setStyle(choice);
+    ArrowType startChoice, endChoice;
+    splitCompositeArrow(
+        static_cast<ArrowType>(featLeader->StartSymbol.getValue()),
+        static_cast<ArrowType>(featLeader->EndSymbol.getValue()),
+        startChoice, endChoice);
+
+    if (startChoice != ArrowType::NONE) {
+        m_arrow1->setStyle(startChoice);
         m_arrow1->setWidth(getLineWidth());
         m_arrow1->setSize(QGIArrow::getPrefArrowSize());
         m_arrow1->setDirMode(true);
@@ -563,9 +589,8 @@ void QGILeaderLine::setArrows(std::vector<QPointF> pathPoints)
         m_arrow1->hide();
     }
 
-    choice = static_cast<ArrowType>(featLeader->EndSymbol.getValue());
-    if (choice != ArrowType::NONE) {
-        m_arrow2->setStyle(choice);
+    if (endChoice != ArrowType::NONE) {
+        m_arrow2->setStyle(endChoice);
         m_arrow2->setWidth(getLineWidth());
         m_arrow2->setSize(QGIArrow::getPrefArrowSize());
         m_arrow2->setDirMode(true);

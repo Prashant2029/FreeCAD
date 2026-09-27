@@ -47,7 +47,10 @@ public:
     App::PropertyFont   Font;
     App::PropertyLength Fontsize;
     App::PropertyLength Arrowsize;
-    App::PropertyEnumeration  ArrowStyle;
+    App::PropertyEnumeration ArrowStyle;
+    App::PropertyBool DynamicArrows;    
+    App::PropertyEnumeration ArrowStyleStart;  
+    App::PropertyEnumeration ArrowStyleEnd;   
     App::PropertyLength LineWidth;
     App::PropertyColor  Color;
     App::PropertyBool   AllowSnap;

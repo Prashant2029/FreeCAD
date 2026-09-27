@@ -90,6 +90,20 @@ ViewProviderDimension::ViewProviderDimension()
     ADD_PROPERTY_TYPE(ArrowStyle, (static_cast<int>(PreferencesGui::dimArrowStyle())),
                                     group, (App::PropertyType)(App::Prop_None),
                                    "Arrow end symbol - point, filled arrow, etc");
+    DynamicArrows.setValue(false);
+    ADD_PROPERTY_TYPE(DynamicArrows, (false),
+                      "DynamicArrows", (App::PropertyType)(App::Prop_None),
+                      "Enable independent arrow styles for each end");
+
+    ArrowStyleStart.setEnums(ArrowPropEnum::ArrowTypeEnums);
+    ADD_PROPERTY_TYPE(ArrowStyleStart, (static_cast<int>(PreferencesGui::dimArrowStyle())),
+                      "DynamicArrows", (App::PropertyType)(App::Prop_None),
+                      "Arrow style at the near end (used when DynamicArrows is on)");
+
+    ArrowStyleEnd.setEnums(ArrowPropEnum::ArrowTypeEnums);
+    ADD_PROPERTY_TYPE(ArrowStyleEnd, (static_cast<int>(PreferencesGui::dimArrowStyle())),
+                      "DynamicArrows", (App::PropertyType)(App::Prop_None),
+                      "Arrow style at the far end (used when DynamicArrows is on)");
 
     ADD_PROPERTY_TYPE(LineWidth, (prefWeight()), group, (App::PropertyType)(App::Prop_None),
                                                         "Dimension line width");
@@ -232,6 +246,9 @@ void ViewProviderDimension::onChanged(const App::Property* prop)
         (prop == &Fontsize) ||
         (prop == &Arrowsize) ||
         (prop == &ArrowStyle) ||
+        (prop == &DynamicArrows) ||
+        (prop == &ArrowStyleStart) ||
+        (prop == &ArrowStyleEnd) ||
         (prop == &LineWidth) ||
         (prop == &StandardAndStyle) ||
         (prop == &RenderingExtent) ||

@@ -118,6 +118,10 @@ xcb-util-cursor = "*"
 xorg-x11-server-common-cos7-x86_64 = "*"
 xorg-x11-server-xvfb-cos7-x86_64 = "*"
 xorg-xproto = "*"
+gcc_linux-64 = ">=13.3"
+gxx_linux-64 = ">=13.3"
+cmake = ">=4.4.3,<5"
+ninja = ">=1.13.2,<2"
 
 ## Linux Dependencies (aarch64)
 [target.linux-aarch64.dependencies]

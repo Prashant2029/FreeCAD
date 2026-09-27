@@ -112,6 +112,17 @@ QGIBalloonLabel::QGIBalloonLabel()
     hasHover = false;
     parent = nullptr;
 }
+namespace {
+ArrowType balloonArrowStyle(ArrowType t)
+{
+    // Balloons have a single arrowhead; a two-headed composite style cannot
+    // be rendered here. Fall back to the filled arrow primitive.
+    if (t == ArrowType::FILLED_ARROW_CIRCLE) {
+        return ArrowType::FILLED_ARROW;
+    }
+    return t;
+}
+}  // namespace
 
 QVariant QGIBalloonLabel::itemChange(GraphicsItemChange change, const QVariant& value)
 {
@@ -389,7 +400,7 @@ QGIViewBalloon::QGIViewBalloon()
     arrow->setNormalColor(prefNormalColor());
     arrow->setFillColor(prefNormalColor());
     arrow->setPrettyNormal();
-    arrow->setStyle(prefDefaultArrow());
+    arrow->setStyle(balloonArrowStyle(prefDefaultArrow()));            // ~line 392
 
     balloonLabel->setZValue(ZVALUE::BALLOON);
     arrow->setZValue(ZVALUE::DIMENSION);
@@ -908,9 +919,10 @@ void QGIViewBalloon::drawBalloon(bool originDrag)
 
     double xAdj = 0.0;
     double yAdj = 0.0;
-    ArrowType endType = static_cast<ArrowType>(balloon->EndType.getValue());
+    ArrowType endType = balloonArrowStyle(
+        static_cast<ArrowType>(balloon->EndType.getValue()));           // ~line 910
     double arrowAdj = QGIArrow::getOverlapAdjust(
-        endType, balloon->EndTypeScale.getValue() * QGIArrow::getPrefArrowSize());
+    endType, balloon->EndTypeScale.getValue() * QGIArrow::getPrefArrowSize());  
 
     if (endType == ArrowType::NONE) {
         arrow->hide();

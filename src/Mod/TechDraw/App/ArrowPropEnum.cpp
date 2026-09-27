@@ -37,6 +37,7 @@ const char* ArrowPropEnum::ArrowTypeEnums[]= {
     QT_TRANSLATE_NOOP("ArrowPropEnum", "Open circle"),
     QT_TRANSLATE_NOOP("ArrowPropEnum", "Fork"),
     QT_TRANSLATE_NOOP("ArrowPropEnum", "Filled triangle"),
+    QT_TRANSLATE_NOOP("ArrowPropEnum", "Filled arrow open circle"),
     QT_TRANSLATE_NOOP("ArrowPropEnum", "None"),
     nullptr};
 
@@ -47,6 +48,7 @@ const std::vector<std::string> ArrowPropEnum::ArrowTypeIcons = { ":icons/arrowfi
                                             ":icons/arrowopendot.svg",
                                             ":icons/arrowfork.svg",
                                             ":icons/arrowpyramid.svg",
+                                            ":icons/photo.svg",
                                             ":icons/arrownone.svg"};
 
 }

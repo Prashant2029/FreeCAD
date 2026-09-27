@@ -54,7 +54,27 @@ QGIArrow::QGIArrow() :
     setFlag(QGraphicsItem::ItemIsMovable, false);
 }
 
+void QGIArrow::splitCompositeStyle(ArrowType inStart, ArrowType inEnd,
+                                   ArrowType& outStart, ArrowType& outEnd)
+{
+    outStart = inStart;
+    outEnd   = inEnd;
+    if (outStart == ArrowType::FILLED_ARROW_CIRCLE) {
+        outStart = ArrowType::OPEN_CIRCLE;
+        outEnd   = ArrowType::FILLED_ARROW;
+    }
+    else if (outEnd == ArrowType::FILLED_ARROW_CIRCLE) {
+        outEnd   = ArrowType::OPEN_CIRCLE;
+        outStart = ArrowType::FILLED_ARROW;
+    }
+}
+
 void QGIArrow::draw() {
+
+    for (QGraphicsItem* child : childItems()) {
+        delete child;
+    }
+
     QPainterPath path;
     if (m_style == ArrowType::FILLED_ARROW) {
         if (m_dirMode) {
@@ -90,7 +110,18 @@ void QGIArrow::draw() {
         } else {
             path = makePyramid(m_size, isFlipped());
         }
-    }else {
+    } 
+    else if (m_style == ArrowType::FILLED_ARROW_CIRCLE) {
+        // Composite style. A single QGIArrow represents one endpoint only,
+        // so the owner (QGILeaderLine / QGISectionLine / QGIDimension) is
+        // expected to split this into OPEN_CIRCLE + FILLED_ARROW before
+        // calling setStyle(). Fall back to a plain arrow if that did not happen.
+        Base::Console().warning(
+            "QGIArrow: FILLED_ARROW_CIRCLE is a composite style and must be "
+            "split by the owning item; falling back to FILLED_ARROW\n");
+        path = makeFilledTriangle(m_size, m_size / 6.0, isFlipped());
+    }
+    else {
         path = makeFilledTriangle(m_size, m_size/6.0, isFlipped());     //sb a question mark or ???
     }
     setPath(path);
@@ -332,6 +363,8 @@ double QGIArrow::getOverlapAdjust(ArrowType style, double size)
             return 0.0;
         case ArrowType::FILLED_TRIANGLE:
             return size;
+        case ArrowType::FILLED_ARROW_CIRCLE:
+            return 0.0;   // composite; handled per-arrow by the owner
         case ArrowType::NONE:
             return 0.0;
     }

@@ -43,6 +43,7 @@ enum class ArrowType : int {
     OPEN_CIRCLE,
     FORK,
     FILLED_TRIANGLE,
+    FILLED_ARROW_CIRCLE,
     NONE
 };
 
