@@ -221,6 +221,12 @@ int main(int argc, char** argv)
     App::Application::Config()["SplashInfoPosition"] = "6,75";
     App::Application::Config()["DesktopFileName"] = "org.freecad.FreeCAD";
 
+#if defined(FC_OS_LINUX) || defined(FC_OS_BSD)
+    const QString desktopFileName = qEnvironmentVariable("FREECAD_DESKTOP_FILE");
+    if (!desktopFileName.isEmpty()) {
+        App::Application::Config()["DesktopFileName"] = desktopFileName.toStdString();
+    }
+#endif
     try {
         // Init phase ===========================================================
         // sets the default run mode for FC, starts with gui if not overridden in InitConfig...
@@ -272,7 +278,7 @@ int main(int argc, char** argv)
         QApplication app(argc, argv);
         QString msg = QString::fromLatin1(e.what());
         displayCritical(msg);
-        exit(1);
+        return 1;
     }
     catch (const Base::ProgramInformation& e) {
         QApplication app(argc, argv);
@@ -282,7 +288,7 @@ int main(int argc, char** argv)
         else {
             displayInfo(e.what());
         }
-        exit(0);
+        return 0;
     }
     catch (const Base::Exception& e) {
         // Popup an own dialog box instead of that one of Windows
@@ -315,7 +321,7 @@ int main(int argc, char** argv)
         }
 
         displayCritical(msg, false);
-        exit(100);
+        return 100;
     }
     catch (...) {
         // Popup an own dialog box instead of that one of Windows
@@ -327,7 +333,7 @@ int main(int argc, char** argv)
         )
                           .arg(appName);
         displayCritical(msg, false);
-        exit(101);
+        return 101;
     }
 
     // Run phase ===========================================================

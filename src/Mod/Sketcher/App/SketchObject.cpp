@@ -1,26 +1,23 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
+// SPDX-FileCopyrightText: 2008 Jürgen Riegel
+// SPDX-FileNotice: Part of the FreeCAD project.
 
-/****************************************************************************
- *                                                                          *
- *   Copyright (c) 2008 Jürgen Riegel <juergen.riegel@web.de>               *
- *                                                                          *
- *   This file is part of FreeCAD.                                          *
- *                                                                          *
- *   FreeCAD is free software: you can redistribute it and/or modify it     *
- *   under the terms of the GNU Lesser General Public License as            *
- *   published by the Free Software Foundation, either version 2.1 of the   *
- *   License, or (at your option) any later version.                        *
- *                                                                          *
- *   FreeCAD is distributed in the hope that it will be useful, but         *
- *   WITHOUT ANY WARRANTY; without even the implied warranty of             *
- *   MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU       *
- *   Lesser General Public License for more details.                        *
- *                                                                          *
- *   You should have received a copy of the GNU Lesser General Public       *
- *   License along with FreeCAD. If not, see                                *
- *   <https://www.gnu.org/licenses/>.                                       *
- *                                                                          *
- ***************************************************************************/
+/******************************************************************************
+ *                                                                            *
+ *   FreeCAD is free software: you can redistribute it and/or modify          *
+ *   it under the terms of the GNU Lesser General Public License as           *
+ *   published by the Free Software Foundation, either version 2.1            *
+ *   of the License, or (at your option) any later version.                   *
+ *                                                                            *
+ *   FreeCAD is distributed in the hope that it will be useful,               *
+ *   but WITHOUT ANY WARRANTY; without even the implied warranty              *
+ *   of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.                  *
+ *   See the GNU Lesser General Public License for more details.              *
+ *                                                                            *
+ *   You should have received a copy of the GNU Lesser General Public         *
+ *   License along with FreeCAD. If not, see https://www.gnu.org/licenses     *
+ *                                                                            *
+ ******************************************************************************/
 
 #include <algorithm>
 
@@ -1111,12 +1108,8 @@ void SketchObject::onGeometryChanged()
         acceptGeometry();
     }
     else {
-        Base::Console().send<
-            Base::LogStyle::Error,
-            Base::IntendedRecipient::All,
-            Base::ContentType::Untranslated>(
+        Base::Console().error(
             this->getFullLabel() + " SketchObject::onChanged ",
-            "{}",
             QT_TRANSLATE_NOOP("Notifications", "Unmanaged change of Constraint "
                 "Property results in invalid constraint indices") "\n");
     }
@@ -1159,12 +1152,8 @@ void SketchObject::onConstraintsChanged()
         }
     }
     else {
-        Base::Console().send<
-            Base::LogStyle::Error,
-            Base::IntendedRecipient::All,
-            Base::ContentType::Untranslated>(
+        Base::Console().error(
             this->getFullLabel() + " SketchObject::onChanged ",
-            "{}",
             QT_TRANSLATE_NOOP("Notifications", "Unmanaged change of Constraint "
                               "Property results in invalid constraint indices") "\n");
     }
@@ -1675,9 +1664,8 @@ void SketchObject::migrateSketch()
 
     Constraints.setValues(std::move(newConstraints));
 
-    Base::Console().send<Base::LogStyle::Critical>(
+    Base::Console().critical(
         this->getFullName(),
-        "{}",
         QT_TRANSLATE_NOOP(
             "Notifications",
             "Parabolas were migrated. Migrated files won't open in previous "

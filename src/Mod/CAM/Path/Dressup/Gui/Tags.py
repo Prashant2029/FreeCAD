@@ -25,6 +25,7 @@ from pivy import coin
 import FreeCAD
 import FreeCADGui
 import Path
+import Path.Base.Util as PathUtil
 import Path.Base.Gui.GetPoint as PathGetPoint
 import Path.Dressup.Tags as PathDressupTag
 from PathScripts import PathUtils
@@ -81,7 +82,7 @@ class PathDressupTagTaskPanel:
     def clicked(self, button):
         if button == QtGui.QDialogButtonBox.Apply:
             self.getFields()
-            self.obj.Proxy.execute(self.obj)
+            self.obj.Proxy.execute(self.obj, False)
             self.isDirty = False
 
     def modifyStandardButtons(self, buttonBox):
@@ -202,7 +203,7 @@ class PathDressupTagTaskPanel:
     def generateNewTags(self):
         self.getFields()
         if not self.obj.Proxy.generateTags(self.obj):
-            self.obj.Proxy.execute(self.obj)
+            self.obj.Proxy.execute(self.obj, False)
         self.Positions = self.obj.Positions
         self.Disabled = self.obj.Disabled
         self.updateTagsView()
@@ -219,7 +220,7 @@ class PathDressupTagTaskPanel:
         if r:
             index = form.uiToolController.currentIndex()
             if not self.obj.Proxy.copyTags(self.obj, tags[index]):
-                self.obj.Proxy.execute(self.obj)
+                self.obj.Proxy.execute(self.obj, False)
             self.Positions = self.obj.Positions
             self.Disabled = self.obj.Disabled
             self.updateTagsView()
@@ -263,6 +264,10 @@ class PathDressupTagTaskPanel:
         self.updateTagsView()
 
     def addNewTagAt(self, point, obj):
+        # The pick is a world point; the path and the tag positions are in
+        # the base operation's frame.
+        if point:
+            point = PathUtil.workplaneForOp(self.obj).inverse().multVec(point)
         if point and obj and self.obj.Proxy.pointIsOnPath(self.obj, point):
             Path.Log.info(f"addNewTagAt({point.x:.2f}, {point.y:.2f})")
             self.Positions.append(FreeCAD.Vector(point.x, point.y, 0))

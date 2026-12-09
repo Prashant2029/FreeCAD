@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
-# SPDX-FileCopyrightText: 2016 sliptonic <shopinthewoods@gmail.com>
+# SPDX-FileCopyrightText: 2016 sliptonic
 # SPDX-FileCopyrightText: 2021 Schildkroet
 # SPDX-FileNotice: Part of the FreeCAD project.
 
@@ -235,10 +235,15 @@ def isVertical(obj):
             return isVertical(obj.Vertexes[1].Point - obj.Vertexes[0].Point)
         if isinstance(obj.Curve, (Part.Circle, Part.Ellipse)):
             return isHorizontal(obj.Curve.Axis)
-        if isinstance(obj.Curve, (Part.BezierCurve, Part.BSplineCurve)):
-            # the current assumption is that
-            # a curve is vertical if its end points are vertical
-            return isVertical(obj.Curve.EndPoint - obj.Curve.StartPoint)
+        if isinstance(obj.Curve, Part.BezierCurve):
+            return isVertical(obj.Curve.toBSpline(*obj.ParameterRange).toShape())
+        if isinstance(obj.Curve, Part.BSplineCurve):
+            if plane := obj.findPlane():
+                return isHorizontal(plane.Axis)
+            trimmed_curve = obj.Curve.trim(*obj.ParameterRange)
+            tol = min(0.1 * obj.Length, 0.1)
+            curves = trimmed_curve.toBiArcs(tol)
+            return all(isVertical(c.toShape()) for c in curves)
 
         Path.Log.info(
             translate("PathGeom", "edge %s not handled, assuming not vertical") % type(obj.Curve)
@@ -904,7 +909,7 @@ def makeBoundBoxFace(bBox, offset=0.0, zHeight=0.0):
 
 
 # Method to combine faces if connected
-def combineHorizontalFaces(faces, keepOrder=False):
+def combineHorizontalFaces(faces, keepOrder=False, z=0, tol=0.01):
     """combineHorizontalFaces(faces)...
     This function successfully identifies and combines multiple connected faces and
     works on multiple independent faces with multiple connected faces within the list.
@@ -914,87 +919,36 @@ def combineHorizontalFaces(faces, keepOrder=False):
     Attempts to do the same shape connecting failed with TechDraw.findShapeOutline() and
     Path.Geom.combineConnectedShapes(), so this algorithm was created.
 
-    If keepOrder is True, returns shapes with original order
+    keepOrder: returns shapes with original order
+    z: returns faces at needed height
+    tol: set tolerance for fuzzy boolean operations
     """
     horizontal = []
     offset = 10.0
-    topFace = None
-    innerFaces = []
 
-    # Verify all incoming faces are at Z=0.0
-    for f in faces:
-        if f.BoundBox.ZMin != 0.0:
-            f.translate(FreeCAD.Vector(0.0, 0.0, 0.0 - f.BoundBox.ZMin))
+    # Make faces horizontal and translate to z
+    hor_faces = [makeHorizontal(f, z) for f in faces]
 
-    # Make offset compound boundbox solid and cut incoming face extrusions from it
-    allFaces = Part.makeCompound(faces)
-    if hasattr(allFaces, "Area") and isRoughly(allFaces.Area, 0.0):
-        msg = translate(
-            "PathGeom",
-            "Zero working area to process. Check your selection and settings.",
-        )
+    # Make compound from incoming shapes
+    allFaces = Part.makeCompound(hor_faces)
+
+    # Ckeck if incoming shapes have area
+    if isRoughly(allFaces.Area, 0):
+        msg = translate("PathGeom", "combineHorizontalFaces: Zero working area to process")
         Path.Log.info(msg)
         return horizontal
 
-    afbb = allFaces.BoundBox
-    bboxFace = makeBoundBoxFace(afbb, offset, -5.0)
-    bboxSolid = bboxFace.extrude(FreeCAD.Vector(0.0, 0.0, 10.0))
-    extrudedFaces = []
-    for f in faces:
-        extrudedFaces.append(f.extrude(FreeCAD.Vector(0.0, 0.0, 6.0)))
-
-    # Fuse all extruded faces together
-    allFacesSolid = extrudedFaces.pop()
-    for i in range(len(extrudedFaces)):
-        temp = extrudedFaces.pop().fuse(allFacesSolid)
-        allFacesSolid = temp
-    cut = bboxSolid.cut(allFacesSolid)
-
-    # Debug
-    # Part.show(cut)
-    # FreeCAD.ActiveDocument.ActiveObject.Label = "cut"
-
-    # Identify top face and floating inner faces that are the holes in incoming faces
-    for f in cut.Faces:
-        fbb = f.BoundBox
-        if isRoughly(fbb.ZMin, 5.0) and isRoughly(fbb.ZMax, 5.0):
-            if (
-                isRoughly(afbb.XMin - offset, fbb.XMin)
-                and isRoughly(afbb.XMax + offset, fbb.XMax)
-                and isRoughly(afbb.YMin - offset, fbb.YMin)
-                and isRoughly(afbb.YMax + offset, fbb.YMax)
-            ):
-                topFace = f
-            else:
-                innerFaces.append(f)
-
-    if not topFace:
-        return horizontal
-
-    outer = [Part.Face(w) for w in topFace.Wires[1:] if w.isClosed()]
-
-    if outer:
-        for f in outer:
-            f.translate(FreeCAD.Vector(0.0, 0.0, 0.0 - f.BoundBox.ZMin))
-
-        if innerFaces:
-            # inner = [Part.Face(f.Wire1) for f in innerFaces]
-            inner = innerFaces
-
-            for f in inner:
-                f.translate(FreeCAD.Vector(0.0, 0.0, 0.0 - f.BoundBox.ZMin))
-            innerComp = Part.makeCompound(inner)
-            outerComp = Part.makeCompound(outer)
-            cut = outerComp.cut(innerComp)
-            horizontal = cut.Faces
-        else:
-            horizontal = outer
+    # Make boundbox face with offset and cut incoming faces from it
+    bboxFace = makeBoundBoxFace(allFaces.BoundBox, offset, z)
+    cut = bboxFace.cut(hor_faces, tol)
+    wires = [w for w in cut.Wires[1:] if w.isClosed()]  # exclude open wires from "bad" shape
+    horizontal = Part.makeFace(wires, "Part::FaceMakerBullseye").Faces
 
     # restore order
     if keepOrder and len(horizontal) > 1:
-        ordered = [None] * len(faces)
+        ordered = [None] * len(hor_faces)
         for face in horizontal:
-            for i, f in enumerate(faces):
+            for i, f in enumerate(hor_faces):
                 if face.BoundBox.intersect(f.BoundBox) and face.isInside(
                     f.Vertexes[0].Point, Tolerance, False
                 ):
@@ -1007,3 +961,21 @@ def combineHorizontalFaces(faces, keepOrder=False):
             Path.Log.info(translate("PathGeom", "Can not restore order of faces."))
 
     return horizontal
+
+
+def makeHorizontal(shape, z=0):
+    """makeHorizontal(shape, z) ... returns flat horizontal shape (edge, wire, face) translated to z"""
+    bb = shape.BoundBox
+    if isRoughly(bb.ZLength, 0):  # shape already flat and horizontal
+        hor_shape = shape
+    else:
+        ext = shape.extrude(FreeCAD.Vector(0, 0, 2 + bb.ZLength))
+        wires = ext.slice(FreeCAD.Vector(0, 0, 1), bb.ZMax + 1)
+        if isinstance(shape, Part.Face):  # shape is a Face
+            hor_shape = Part.makeFace(wires, "Part::FaceMakerBullseye").Faces[0]
+        elif isinstance(shape, Part.Wire):  # shape is a Wire
+            hor_shape = wires[0]
+        else:  # shape is a Edge
+            hor_shape = wires[0].Edges[0]
+
+    return hor_shape.translated(FreeCAD.Vector(0, 0, z - hor_shape.BoundBox.ZMax))
